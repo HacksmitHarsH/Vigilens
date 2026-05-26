@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vigilens — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    :root {
+      --bg-primary: #050A14;
+      --bg-secondary: #0C1526;
+      --bg-card: #0F1D35;
+      --bg-card-hover: #122040;
+      --accent-cyan: #00D4FF;
+      --accent-teal: #00FFB3;
+      --accent-coral: #FF6B6B;
+      --accent-amber: #FFB347;
+      --accent-purple: #A78BFA;
+      --text-primary: #E8F4FD;
+      --text-secondary: #7A9CC4;
+      --text-muted: #4A6A8A;
+      --border-dim: rgba(0,212,255,0.1);
+      --border-active: rgba(0,212,255,0.4);
+      --glow-cyan: 0 0 25px rgba(0,212,255,0.2);
+      --glow-teal: 0 0 25px rgba(0,255,179,0.15);
+      --glow-coral: 0 0 25px rgba(255,107,107,0.2);
+      --sidebar-w: 240px;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg-primary: #F0F5FC;
+        --bg-secondary: #E4EDF8;
+        --bg-card: #FFFFFF;
+        --bg-card-hover: #F7FAFF;
+        --text-primary: #0D1F3C;
+        --text-secondary: #4A6A8A;
+        --text-muted: #8AAAC8;
+        --border-dim: rgba(0,150,200,0.15);
+        --border-active: rgba(0,150,200,0.5);
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; overflow-x: hidden; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-dim); border-radius: 3px; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: fixed; top: 0; left: 0; width: var(--sidebar-w); height: 100vh;
+      background: var(--bg-secondary); border-right: 1px solid var(--border-dim);
+      display: flex; flex-direction: column; padding: 20px 16px; z-index: 100;
+      transition: transform 0.3s ease;
+    }
+    .sidebar-logo { display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px; border-bottom: 1px solid var(--border-dim); }
+    .logo-mark { width: 34px; height: 34px; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-teal)); border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .logo-mark span { font-family: 'Syne', sans-serif; font-weight: 800; color: #050A14; font-size: 1rem; }
+    .logo-text { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; color: var(--text-primary); }
+
+    .nav-section { margin-top: 20px; }
+    .nav-label { font-size: 0.68rem; font-family: 'Space Mono', monospace; letter-spacing: 0.12em; color: var(--text-muted); padding: 0 12px; margin-bottom: 6px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 10px; cursor: pointer; color: var(--text-secondary);
+      font-size: 0.88rem; font-weight: 500; transition: all 0.18s;
+      text-decoration: none; border: none; background: none; width: 100%;
+    }
+    .nav-item:hover { background: rgba(0,212,255,0.07); color: var(--text-primary); }
+    .nav-item.active { background: rgba(0,212,255,0.12); color: var(--accent-cyan); border: 1px solid rgba(0,212,255,0.18); }
+    .nav-item i { width: 17px; height: 17px; flex-shrink: 0; }
+    .nav-badge { margin-left: auto; background: var(--accent-coral); color: #fff; font-size: 0.65rem; font-weight: 700; padding: 1px 6px; border-radius: 100px; font-family: 'Space Mono', monospace; }
+
+    .sidebar-bottom { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-dim); }
+    .user-chip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; }
+    .avatar { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan)); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem; color: #050A14; flex-shrink: 0; }
+    .user-info .name { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+    .user-info .role { font-size: 0.72rem; color: var(--text-secondary); }
+
+    /* ── Mobile nav toggle ── */
+    .mob-toggle { display: none; position: fixed; top: 16px; left: 16px; z-index: 200; width: 40px; height: 40px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-dim); cursor: pointer; align-items: center; justify-content: center; color: var(--text-primary); }
+    @media (max-width: 768px) {
+      .mob-toggle { display: flex; }
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-content { margin-left: 0 !important; padding-top: 70px !important; }
+    }
+
+    /* ── Main content ── */
+    .main-content { margin-left: var(--sidebar-w); padding: 28px 28px 60px; min-height: 100vh; }
+
+    /* ── Top bar ── */
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+    .topbar-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.3rem; color: var(--text-primary); }
+    .topbar-sub { font-size: 0.82rem; color: var(--text-secondary); margin-top: 2px; }
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+    .icon-btn { width: 38px; height: 38px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-dim); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-secondary); transition: all 0.18s; }
+    .icon-btn:hover { border-color: var(--border-active); color: var(--accent-cyan); }
+
+    /* ── Glass card ── */
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 16px;
+      transition: border-color 0.25s, box-shadow 0.25s, transform 0.2s;
+    }
+    .glass-card:hover { border-color: rgba(0,212,255,0.25); box-shadow: var(--glow-cyan); }
+
+    /* ── Status cards ── */
+    .stat-card { padding: 20px; position: relative; overflow: hidden; }
+    .stat-card::before { content: ''; position: absolute; top: -30%; right: -10%; width: 100px; height: 100px; border-radius: 50%; opacity: 0.08; filter: blur(20px); }
+    .stat-card.cyan::before { background: var(--accent-cyan); }
+    .stat-card.teal::before { background: var(--accent-teal); }
+    .stat-card.coral::before { background: var(--accent-coral); }
+    .stat-card.amber::before { background: var(--accent-amber); }
+    .stat-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+    .stat-value { font-family: 'Space Mono', monospace; font-size: 1.7rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
+    .stat-label { font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px; }
+    .stat-change { font-size: 0.73rem; font-family: 'Space Mono', monospace; margin-top: 8px; padding: 2px 8px; border-radius: 100px; display: inline-flex; align-items: center; gap: 3px; }
+    .stat-change.up { background: rgba(0,255,179,0.1); color: var(--accent-teal); }
+    .stat-change.down { background: rgba(255,107,107,0.1); color: var(--accent-coral); }
+    .stat-change.neutral { background: rgba(0,212,255,0.1); color: var(--accent-cyan); }
+
+    /* ── Section title ── */
+    .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; color: var(--text-primary); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .section-title span { color: var(--text-secondary); font-weight: 400; font-size: 0.82rem; font-family: 'DM Sans', sans-serif; }
+
+    /* ── Tracker widgets ── */
+    .tracker-input { background: rgba(0,212,255,0.04); border: 1px solid var(--border-dim); border-radius: 9px; padding: 9px 12px; color: var(--text-primary); font-family: 'DM Sans', sans-serif; font-size: 0.88rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; width: 100%; }
+    .tracker-input:focus { border-color: var(--accent-cyan); box-shadow: 0 0 0 3px rgba(0,212,255,0.1); }
+    .tracker-input::placeholder { color: var(--text-muted); }
+    select.tracker-input { -webkit-appearance: none; appearance: none; cursor: pointer; }
+
+    .tracker-btn { padding: 9px 16px; border-radius: 9px; border: none; cursor: pointer; font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.82rem; transition: all 0.18s; display: flex; align-items: center; gap: 6px; }
+    .tracker-btn.primary { background: linear-gradient(135deg, var(--accent-cyan), #0099CC); color: #050A14; }
+    .tracker-btn.primary:hover { box-shadow: 0 4px 15px rgba(0,212,255,0.3); transform: translateY(-1px); }
+    .tracker-btn.ghost { background: rgba(0,212,255,0.08); color: var(--accent-cyan); border: 1px solid rgba(0,212,255,0.2); }
+    .tracker-btn.ghost:hover { background: rgba(0,212,255,0.15); }
+
+    /* ── Water progress ring ── */
+    .water-ring-wrap { position: relative; width: 120px; height: 120px; flex-shrink: 0; }
+    .water-ring { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: rgba(0,212,255,0.08); stroke-width: 8; }
+    .ring-progress { fill: none; stroke: var(--accent-cyan); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+    .ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-value { font-family: 'Space Mono', monospace; font-weight: 700; font-size: 1.1rem; color: var(--accent-cyan); }
+    .ring-unit { font-size: 0.65rem; color: var(--text-secondary); font-family: 'Space Mono', monospace; }
+
+    /* ── AI Alert card ── */
+    .alert-item { padding: 14px; border-radius: 12px; display: flex; gap: 12px; margin-bottom: 10px; }
+    .alert-item.critical { background: rgba(255,107,107,0.06); border: 1px solid rgba(255,107,107,0.2); }
+    .alert-item.warn { background: rgba(255,179,71,0.06); border: 1px solid rgba(255,179,71,0.2); }
+    .alert-item.ok { background: rgba(0,255,179,0.06); border: 1px solid rgba(0,255,179,0.2); }
+    .alert-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+
+    /* ── Smart cards (Most visited) ── */
+    .smart-card { padding: 14px 16px; border-radius: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.18s; }
+    .smart-card:hover { transform: translateX(4px); }
+    .smart-rank { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--text-muted); width: 18px; flex-shrink: 0; }
+
+    /* ── Medical upload ── */
+    .upload-zone {
+      border: 2px dashed rgba(0,212,255,0.2); border-radius: 14px; padding: 36px 24px;
+      text-align: center; cursor: pointer; transition: all 0.25s; position: relative;
+    }
+    .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent-cyan); background: rgba(0,212,255,0.04); }
+    .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    /* ── Loading bar ── */
+    .loading-bar-wrap { height: 4px; background: rgba(0,212,255,0.08); border-radius: 2px; overflow: hidden; }
+    .loading-bar { height: 100%; background: linear-gradient(90deg, var(--accent-cyan), var(--accent-teal)); border-radius: 2px; width: 0%; transition: width 0.4s ease; }
+    .loading-bar.indeterminate { width: 35%; animation: indeterminate 1.5s ease-in-out infinite; }
+    @keyframes indeterminate { 0% { margin-left: -40%; } 100% { margin-left: 110%; } }
+
+    /* ── Chart container ── */
+    .chart-wrap { position: relative; height: 180px; }
+
+    /* ── Pulse animation on vitals ── */
+    @keyframes heartbeat { 0%,100%{transform:scale(1)} 14%{transform:scale(1.12)} 28%{transform:scale(1)} 42%{transform:scale(1.06)} 70%{transform:scale(1)} }
+    .heart-pulse { animation: heartbeat 1.2s ease-in-out infinite; display: inline-block; }
+
+    /* ── Macro bars ── */
+    .macro-bar-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .macro-label { font-size: 0.75rem; color: var(--text-secondary); width: 60px; flex-shrink: 0; }
+    .macro-bar-bg { flex: 1; height: 6px; background: rgba(0,212,255,0.07); border-radius: 3px; overflow: hidden; }
+    .macro-bar { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+    .macro-val { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--text-secondary); width: 50px; text-align: right; flex-shrink: 0; }
+
+    /* ── Toast (same as login) ── */
+    #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+    .toast { display: flex; align-items: center; gap: 10px; background: var(--bg-card); border: 1px solid var(--border-dim); border-radius: 10px; padding: 12px 16px; min-width: 280px; max-width: 360px; pointer-events: all; animation: toastIn 0.35s cubic-bezier(0.34,1.56,0.64,1) forwards; box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
+    .toast.out { animation: toastOut 0.3s ease forwards; }
+    .toast-error { border-color: rgba(255,107,107,0.4); }
+    .toast-success { border-color: rgba(0,255,179,0.4); }
+    .toast-warn { border-color: rgba(255,179,71,0.4); }
+    @keyframes toastIn { from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)} }
+    @keyframes toastOut { from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(30px)} }
+
+    /* ── Log list ── */
+    .log-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-dim); }
+    .log-item:last-child { border-bottom: none; }
+    .log-tag { font-size: 0.72rem; padding: 2px 8px; border-radius: 100px; font-family: 'Space Mono', monospace; }
+
+    /* ── VCI index meter ── */
+    .vci-meter { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--accent-coral), var(--accent-amber), var(--accent-teal)); position: relative; overflow: visible; }
+    .vci-needle { position: absolute; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: white; border: 3px solid var(--accent-cyan); box-shadow: var(--glow-cyan); transition: left 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+
+    /* ── Stagger fade in ── */
+    .fade-in { opacity: 0; animation: fadeUp 0.5s ease forwards; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)} }
+    .delay-1 { animation-delay: 0.1s; } .delay-2 { animation-delay: 0.2s; } .delay-3 { animation-delay: 0.3s; } .delay-4 { animation-delay: 0.4s; } .delay-5 { animation-delay: 0.5s; } .delay-6 { animation-delay: 0.6s; }
+
+    /* ── Section views (SPA routing) ── */
+    .section-view { display: none; }
+    .section-view.active-view { display: block; }
+
+    /* ── Pill tabs ── */
+    .pill-tab { padding: 6px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--text-secondary); transition: all 0.18s; }
+    .pill-tab.active { background: rgba(0,212,255,0.12); color: var(--accent-cyan); }
+
+    /* ── Overlay ── */
+    #mob-overlay { display: none; position: fixed; inset: 0; background: rgba(5,10,20,0.7); z-index: 99; }
+    #mob-overlay.visible { display: block; }
+  </style>
+</head>
+<body>
+
+<div id="toast-container" role="alert" aria-live="polite"></div>
+
+<!-- Mobile overlay -->
+<div id="mob-overlay" onclick="closeSidebar()"></div>
+
+<!-- Mobile nav toggle -->
+<button class="mob-toggle" onclick="toggleSidebar()" aria-label="Open navigation">
+  <i data-lucide="menu" style="width:18px;height:18px;"></i>
+</button>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════════ -->
+<nav class="sidebar" id="sidebar" aria-label="Main navigation">
+  <div class="sidebar-logo">
+    <div class="logo-mark"><span>V</span></div>
+    <span class="logo-text">vigilens</span>
+  </div>
+
+  <div class="nav-section">
+    <p class="nav-label">OVERVIEW</p>
+    <button class="nav-item active" data-section="dashboard" onclick="navigate('dashboard', this)">
+      <i data-lucide="layout-dashboard"></i> Dashboard
+    </button>
+    <button class="nav-item" data-section="vitals" onclick="navigate('vitals', this)">
+      <i data-lucide="activity"></i> Vitals Tracker
+    </button>
+    <button class="nav-item" data-section="workout" onclick="navigate('workout', this)">
+      <i data-lucide="dumbbell"></i> Workout Logger
+    </button>
+    <button class="nav-item" data-section="nutrition" onclick="navigate('nutrition', this)">
+      <i data-lucide="salad"></i> Nutrition
+    </button>
+    <button class="nav-item" data-section="water" onclick="navigate('water', this)">
+      <i data-lucide="droplets"></i> Hydration
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <p class="nav-label">MEDICAL</p>
+    <button class="nav-item" data-section="medical" onclick="navigate('medical', this)">
+      <i data-lucide="file-text"></i> Lab Reports
+      <span class="nav-badge" id="report-badge">2</span>
+    </button>
+    <button class="nav-item" data-section="insights" onclick="navigate('insights', this)">
+      <i data-lucide="brain-circuit"></i> AI Insights
+    </button>
+  </div>
+
+  <div class="nav-section">
+    <p class="nav-label">ACCOUNT</p>
+    <button class="nav-item" data-section="settings" onclick="navigate('settings', this)">
+      <i data-lucide="settings"></i> Settings
+    </button>
+    <button class="nav-item" onclick="logout()" style="color:var(--accent-coral);">
+      <i data-lucide="log-out"></i> Log Out
+    </button>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="user-chip">
+      <div class="avatar">JD</div>
+      <div class="user-info">
+        <p class="name">Dr. Jane Doe</p>
+        <p class="role">Health Member</p>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ══ MAIN CONTENT ══════════════════════════════════════════ -->
+<main class="main-content" id="main-content">
+
+  <!-- ══════════════ DASHBOARD SECTION ══════════════════════ -->
+  <div id="section-dashboard" class="section-view active-view">
+    <div class="topbar">
+      <div>
+        <p class="topbar-title">Good morning, Jane 👋</p>
+        <p class="topbar-sub" id="dash-date">Loading date...</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" onclick="refreshDashboard()" title="Refresh data" aria-label="Refresh"><i data-lucide="refresh-cw" style="width:16px;height:16px;"></i></button>
+        <button class="icon-btn" title="Notifications" aria-label="Notifications" style="position:relative;">
+          <i data-lucide="bell" style="width:16px;height:16px;"></i>
+          <span style="position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--accent-coral);border-radius:50%;border:1.5px solid var(--bg-primary);"></span>
+        </button>
+        <button class="icon-btn" onclick="navigate('medical', document.querySelector('[data-section=medical]'))" title="Upload report" aria-label="Upload"><i data-lucide="upload-cloud" style="width:16px;height:16px;"></i></button>
+      </div>
+    </div>
+
+    <!-- VCI Index Bar -->
+    <div class="glass-card p-5 mb-6 fade-in">
+      <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <div>
+          <p style="font-family:'Space Mono',monospace;font-size:0.68rem;color:var(--text-muted);letter-spacing:0.1em;">VITAL COMPATIBILITY INDEX</p>
+          <p style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;color:var(--text-primary);">VCI Score: <span id="vci-score" style="color:var(--accent-teal);">74</span> / 100</p>
+        </div>
+        <span style="font-size:0.78rem;padding:4px 12px;background:rgba(0,255,179,0.1);border:1px solid rgba(0,255,179,0.3);border-radius:100px;color:var(--accent-teal);font-family:'Space Mono',monospace;">GOOD</span>
+      </div>
+      <div class="vci-meter">
+        <div class="vci-needle" id="vci-needle" style="left:70%;"></div>
+      </div>
+      <div class="flex justify-between mt-3" style="font-size:0.7rem;color:var(--text-muted);font-family:'Space Mono',monospace;">
+        <span>AT RISK</span><span>MODERATE</span><span>GOOD</span><span>OPTIMAL</span>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="glass-card stat-card cyan fade-in delay-1">
+        <div class="stat-icon" style="background:rgba(0,212,255,0.12);">
+          <i data-lucide="footprints" style="width:20px;height:20px;color:var(--accent-cyan);"></i>
+        </div>
+        <div class="stat-value" id="steps-val">8,432</div>
+        <div class="stat-label">Steps Today</div>
+        <div class="stat-change up" id="steps-change">↑ 12% vs avg</div>
+      </div>
+
+      <div class="glass-card stat-card teal fade-in delay-2">
+        <div class="stat-icon" style="background:rgba(0,255,179,0.1);">
+          <i data-lucide="moon" style="width:20px;height:20px;color:var(--accent-teal);"></i>
+        </div>
+        <div class="stat-value" id="sleep-val">7.2h</div>
+        <div class="stat-label">Sleep Last Night</div>
+        <div class="stat-change neutral">≈ On target</div>
+      </div>
+
+      <div class="glass-card stat-card coral fade-in delay-3">
+        <div class="stat-icon" style="background:rgba(255,107,107,0.1);">
+          <span class="heart-pulse" style="font-size:1.2rem;">❤️</span>
+        </div>
+        <div class="stat-value" id="hr-val">72 <span style="font-size:0.8rem;color:var(--text-secondary);">bpm</span></div>
+        <div class="stat-label">Resting Heart Rate</div>
+        <div class="stat-change up">↓ -3 bpm vs week</div>
+      </div>
+
+      <div class="glass-card stat-card amber fade-in delay-4">
+        <div class="stat-icon" style="background:rgba(255,179,71,0.1);">
+          <i data-lucide="zap" style="width:20px;height:20px;color:var(--accent-amber);"></i>
+        </div>
+        <div class="stat-value" id="cals-val">1,840</div>
+        <div class="stat-label">Calories Burned</div>
+        <div class="stat-change up">↑ Active day</div>
+      </div>
+    </div>
+
+    <!-- Charts + AI Alerts -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+      <!-- Heart Rate 7-day chart -->
+      <div class="glass-card p-5 lg:col-span-2 fade-in delay-2">
+        <div class="section-title">
+          Heart Rate — 7-Day Trend
+          <span>Rolling average</span>
+        </div>
+        <div class="chart-wrap"><canvas id="hr-chart"></canvas></div>
+      </div>
+
+      <!-- AI Alerts -->
+      <div class="glass-card p-5 fade-in delay-3">
+        <div class="section-title">
+          AI Alerts
+          <span id="alert-count">3 active</span>
+        </div>
+        <div id="alerts-list">
+          <div class="alert-item critical">
+            <div class="alert-dot" style="background:var(--accent-coral);"></div>
+            <div>
+              <p style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">Elevated LDL detected</p>
+              <p style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">Last report: 142 mg/dL. Clinical range &lt;100.</p>
+            </div>
+          </div>
+          <div class="alert-item warn">
+            <div class="alert-dot" style="background:var(--accent-amber);"></div>
+            <div>
+              <p style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">Low daily water intake</p>
+              <p style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">Only 1.2L logged. Goal: 2.5L/day.</p>
+            </div>
+          </div>
+          <div class="alert-item ok">
+            <div class="alert-dot" style="background:var(--accent-teal);"></div>
+            <div>
+              <p style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">HbA1c within normal range</p>
+              <p style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">5.4% — Pre-diabetic risk: Low.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sleep chart + Most Visited -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Sleep chart -->
+      <div class="glass-card p-5 lg:col-span-2 fade-in delay-4">
+        <div class="section-title">Sleep Duration <span>hrs/night, past 7 days</span></div>
+        <div class="chart-wrap"><canvas id="sleep-chart"></canvas></div>
+      </div>
+
+      <!-- Most Visited -->
+      <div class="glass-card p-5 fade-in delay-5">
+        <div class="section-title">
+          <i data-lucide="star" style="width:15px;height:15px;color:var(--accent-amber);"></i>
+          Quick Access
+          <span>Most visited</span>
+        </div>
+        <div id="smart-cards-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ VITALS SECTION ══════════════════════════ -->
+  <div id="section-vitals" class="section-view">
+    <div class="topbar">
+      <div>
+        <p class="topbar-title">Vitals Tracker</p>
+        <p class="topbar-sub">Log heart rate and sleep to compute rolling averages.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+      <!-- Heart Rate Log -->
+      <div class="glass-card p-6">
+        <div class="section-title"><i data-lucide="heart-pulse" style="width:16px;height:16px;color:var(--accent-coral);"></i> Heart Rate</div>
+        <div class="flex flex-col gap-3 mb-4">
+          <div>
+            <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">BPM Reading</label>
+            <input type="number" id="hr-input" class="tracker-input" placeholder="e.g. 72" min="40" max="220" />
+          </div>
+          <div>
+            <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Context</label>
+            <select id="hr-context" class="tracker-input">
+              <option value="resting">Resting</option>
+              <option value="post_workout">Post Workout</option>
+              <option value="sleeping">Sleeping</option>
+              <option value="active">Active</option>
+            </select>
+          </div>
+          <button class="tracker-btn primary" onclick="logVital('hr')">
+            <i data-lucide="plus-circle" style="width:14px;height:14px;"></i> Log Heart Rate
+          </button>
+        </div>
+        <div style="padding:12px;background:rgba(0,212,255,0.04);border-radius:10px;border:1px solid var(--border-dim);">
+          <p style="font-size:0.72rem;color:var(--text-muted);font-family:'Space Mono',monospace;margin-bottom:4px;">7-DAY ROLLING AVG</p>
+          <p style="font-family:'Space Mono',monospace;font-size:1.4rem;font-weight:700;color:var(--accent-cyan);" id="hr-avg-display">68 bpm</p>
+        </div>
+        <div id="hr-logs" class="mt-4"></div>
+      </div>
+
+      <!-- Sleep Log -->
+      <div class="glass-card p-6">
+        <div class="section-title"><i data-lucide="moon" style="width:16px;height:16px;color:var(--accent-teal);"></i> Sleep Logger</div>
+        <div class="flex flex-col gap-3 mb-4">
+          <div>
+            <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Hours Slept</label>
+            <input type="number" id="sleep-input" class="tracker-input" placeholder="e.g. 7.5" min="1" max="14" step="0.5" />
+          </div>
+          <div>
+            <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Sleep Quality</label>
+            <select id="sleep-quality" class="tracker-input">
+              <option value="excellent">Excellent</option>
+              <option value="good" selected>Good</option>
+              <option value="fair">Fair</option>
+              <option value="poor">Poor</option>
+            </select>
+          </div>
+          <button class="tracker-btn primary" onclick="logVital('sleep')">
+            <i data-lucide="plus-circle" style="width:14px;height:14px;"></i> Log Sleep
+          </button>
+        </div>
+        <div style="padding:12px;background:rgba(0,255,179,0.04);border-radius:10px;border:1px solid rgba(0,255,179,0.12);">
+          <p style="font-size:0.72rem;color:var(--text-muted);font-family:'Space Mono',monospace;margin-bottom:4px;">7-DAY ROLLING AVG</p>
+          <p style="font-family:'Space Mono',monospace;font-size:1.4rem;font-weight:700;color:var(--accent-teal);" id="sleep-avg-display">7.1 hrs</p>
+        </div>
+        <div id="sleep-logs" class="mt-4"></div>
+      </div>
+    </div>
+
+    <!-- Rolling chart -->
+    <div class="glass-card p-6">
+      <div class="section-title">Combined 7-Day Trend</div>
+      <div style="height:220px;"><canvas id="vitals-combined-chart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ WORKOUT SECTION ═════════════════════════ -->
+  <div id="section-workout" class="section-view">
+    <div class="topbar">
+      <div>
+        <p class="topbar-title">Workout Logger</p>
+        <p class="topbar-sub">Track intensity and duration to compute calorie burn.</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="glass-card p-6">
+        <div class="section-title"><i data-lucide="dumbbell" style="width:16px;height:16px;color:var(--accent-amber);"></i> Log Session</div>
+        <div class="flex flex-col gap-3 mb-4">
+          <div>
+            <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Activity Type</label>
+            <select id="workout-type" class="tracker-input">
+              <option value="running">Running</option><option value="cycling">Cycling</option>
+              <option value="swimming">Swimming</option><option value="weightlifting">Weightlifting</option>
+              <option value="yoga">Yoga</option><option value="hiit">HIIT</option>
+              <option value="walking">Walking</option><option value="other">Other</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Duration (min)</label>
+              <input type="number" id="workout-duration" class="tracker-input" placeholder="45" min="1" max="480" />
+            </div>
+            <div>
+              <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Intensity</label>
+              <select id="workout-intensity" class="tracker-input">
+                <option value="low">Low</option><option value="moderate" selected>Moderate</option>
+                <option value="high">High</option><option value="max">Max</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Notes (optional)</label>
+            <input type="text" id="workout-notes" class="tracker-input" placeholder="e.g. Felt strong, new PR" />
+          </div>
+          <button class="tracker-btn primary" onclick="logWorkout()">
+            <i data-lucide="zap" style="width:14px;height:14px;"></i> Log Workout
+          </button>
+        </div>
+        <!-- Calorie estimate -->
+        <div style="padding:14px;background:rgba(255,179,71,0.05);border-radius:10px;border:1px solid rgba(255,179,71,0.15);">
+          <p style="font-size:0.72rem;color:var(--text-muted);font-family:'Space Mono',monospace;margin-bottom:4px;">EST. CALORIES BURNED</p>
+          <p style="font-family:'Space Mono',monospace;font-size:1.5rem;font-weight:700;color:var(--accent-amber);" id="cal-estimate">— kcal</p>
+          <p style="font-size:0.72rem;color:var(--text-muted);margin-top:3px;">Based on activity type × intensity × duration</p>
+        </div>
+      </div>
+      <div class="glass-card p-6">
+        <div class="section-title">Session History</div>
+        <div id="workout-log-list" style="max-height:340px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ NUTRITION SECTION ═══════════════════════ -->
+  <div id="section-nutrition" class="section-view">
+    <div class="topbar">
+      <div>
+        <p class="topbar-title">Food Tracker</p>
+        <p class="topbar-sub">Log meals to get macro breakdowns and calorie totals.</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="glass-card p-6">
+        <div class="section-title"><i data-lucide="salad" style="width:16px;height:16px;color:var(--accent-teal);"></i> Add Food Item</div>
+        <div class="flex flex-col gap-3 mb-4">
+          <div>
+            <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Food / Item Name</label>
+            <input type="text" id="food-name" class="tracker-input" placeholder="e.g. Brown rice" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Quantity</label>
+              <input type="number" id="food-qty" class="tracker-input" placeholder="100" min="1" />
+            </div>
+            <div>
+              <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Unit</label>
+              <select id="food-unit" class="tracker-input">
+                <option value="g">grams</option><option value="ml">ml</option>
+                <option value="cup">cup</option><option value="piece">piece</option>
+                <option value="tbsp">tbsp</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Meal</label>
+            <select id="food-meal" class="tracker-input">
+              <option value="breakfast">Breakfast</option><option value="lunch">Lunch</option>
+              <option value="dinner">Dinner</option><option value="snack">Snack</option>
+            </select>
+          </div>
+          <button class="tracker-btn primary" onclick="logFood()">
+            <i data-lucide="plus-circle" style="width:14px;height:14px;"></i> Add to Log
+          </button>
+        </div>
+      </div>
+      <div class="glass-card p-6">
+        <div class="section-title">Today's Macros</div>
+        <div style="padding:14px;background:rgba(0,212,255,0.04);border-radius:10px;border:1px solid var(--border-dim);margin-bottom:16px;">
+          <div class="flex justify-between items-center mb-2">
+            <span style="font-size:0.75rem;color:var(--text-secondary);">Total Calories</span>
+            <span style="font-family:'Space Mono',monospace;font-weight:700;font-size:1rem;color:var(--accent-cyan);" id="total-cals">0 kcal</span>
+          </div>
+          <div class="loading-bar-wrap"><div class="loading-bar" id="cal-bar" style="width:0%;"></div></div>
+        </div>
+        <div id="macro-bars">
+          <div class="macro-bar-wrap"><span class="macro-label">Protein</span><div class="macro-bar-bg"><div class="macro-bar" id="protein-bar" style="width:0%;background:var(--accent-cyan);"></div></div><span class="macro-val" id="protein-val">0g</span></div>
+          <div class="macro-bar-wrap"><span class="macro-label">Carbs</span><div class="macro-bar-bg"><div class="macro-bar" id="carbs-bar" style="width:0%;background:var(--accent-teal);"></div></div><span class="macro-val" id="carbs-val">0g</span></div>
+          <div class="macro-bar-wrap"><span class="macro-label">Fat</span><div class="macro-bar-bg"><div class="macro-bar" id="fat-bar" style="width:0%;background:var(--accent-amber);"></div></div><span class="macro-val" id="fat-val">0g</span></div>
+          <div class="macro-bar-wrap"><span class="macro-label">Fiber</span><div class="macro-bar-bg"><div class="macro-bar" id="fiber-bar" style="width:0%;background:var(--accent-purple);"></div></div><span class="macro-val" id="fiber-val">0g</span></div>
+        </div>
+        <div class="section-title mt-5">Today's Log</div>
+        <div id="food-log-list" style="max-height:200px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ HYDRATION SECTION ═══════════════════════ -->
+  <div id="section-water" class="section-view">
+    <div class="topbar">
+      <div>
+        <p class="topbar-title">Hydration Tracker</p>
+        <p class="topbar-sub">Daily goal: 2,500 ml</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="glass-card p-6">
+        <div class="section-title"><i data-lucide="droplets" style="width:16px;height:16px;color:var(--accent-cyan);"></i> Log Intake</div>
+
+        <!-- Water ring -->
+        <div class="flex items-center gap-8 mb-6">
+          <div class="water-ring-wrap">
+            <svg class="water-ring" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Hydration progress ring">
+              <circle class="ring-bg" cx="60" cy="60" r="50"/>
+              <circle class="ring-progress" id="water-ring-circle" cx="60" cy="60" r="50"
+                stroke-dasharray="314.16"
+                stroke-dashoffset="314.16"/>
+            </svg>
+            <div class="ring-text">
+              <div class="ring-value" id="water-ring-val">0%</div>
+              <div class="ring-unit">of goal</div>
+            </div>
+          </div>
+          <div>
+            <p style="font-family:'Space Mono',monospace;font-size:1.6rem;font-weight:700;color:var(--accent-cyan);" id="water-total-ml">0 ml</p>
+            <p style="font-size:0.8rem;color:var(--text-secondary);">of 2,500 ml goal</p>
+            <p style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;" id="water-remaining">2,500 ml remaining</p>
+          </div>
+        </div>
+
+        <!-- Quick add buttons -->
+        <div class="flex flex-wrap gap-2 mb-4">
+          <button class="tracker-btn ghost" onclick="addWater(150)">+150ml</button>
+          <button class="tracker-btn ghost" onclick="addWater(250)">+250ml</button>
+          <button class="tracker-btn ghost" onclick="addWater(500)">+500ml</button>
+          <button class="tracker-btn ghost" onclick="addWater(750)">+750ml</button>
+        </div>
+
+        <div class="flex gap-2">
+          <input type="number" id="water-custom" class="tracker-input" placeholder="Custom ml" min="50" max="2000" style="flex:1" />
+          <button class="tracker-btn primary" onclick="addWater()">
+            <i data-lucide="plus" style="width:14px;height:14px;"></i> Add
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card p-6">
+        <div class="section-title">Hydration Log</div>
+        <div id="water-log-list" style="max-height:300px;overflow-y:auto;"></div>
+        <div class="mt-4 p-3" style="background:rgba(0,212,255,0.04);border-radius:10px;border:1px solid var(--border-dim);">
+          <p style="font-size:0.78rem;color:var(--text-secondary);">
+            💡 <strong>AI Tip:</strong> Your LDL levels may benefit from maintaining consistent hydration. Aim to log water every 2 hours.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ MEDICAL SECTION ═════════════════════════ -->
+  <div id="section-medical" class="section-view">
+    <div class="topbar">
+      <div>
+        <p class="topbar-title">Medical Lab Reports</p>
+        <p class="topbar-sub">Upload blood work PDFs for AI-powered biomarker extraction and risk analysis.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Upload zone -->
+      <div class="glass-card p-6">
+        <div class="section-title"><i data-lucide="upload-cloud" style="width:16px;height:16px;color:var(--accent-cyan);"></i> Upload Report</div>
+
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="pdf-input" accept=".pdf,image/*" onchange="handleFileUpload(this.files[0])" aria-label="Upload blood report PDF" />
+          <div id="upload-idle">
+            <i data-lucide="file-text" style="width:40px;height:40px;color:var(--text-muted);margin:0 auto 12px;display:block;"></i>
+            <p style="font-weight:600;color:var(--text-primary);margin-bottom:4px;">Drop PDF or click to browse</p>
+            <p style="font-size:0.8rem;color:var(--text-secondary);">Supports PDF, PNG, JPG — max 20MB</p>
+            <p style="font-size:0.72rem;color:var(--text-muted);margin-top:8px;font-family:'Space Mono',monospace;">AES-256 encrypted · HIPAA-grade storage</p>
+          </div>
+          <div id="upload-loading" style="display:none;">
+            <div style="width:48px;height:48px;border:3px solid rgba(0,212,255,0.2);border-top-color:var(--accent-cyan);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px;"></div>
+            <p style="font-weight:600;color:var(--text-primary);margin-bottom:4px;" id="upload-status-text">Uploading file...</p>
+            <p style="font-size:0.78rem;color:var(--text-secondary);" id="upload-status-sub">Please wait while we process your report</p>
+          </div>
+        </div>
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        <!-- Progress bar -->
+        <div class="mt-4" id="upload-progress-wrap" style="display:none;">
+          <div class="flex justify-between mb-1" style="font-size:0.75rem;color:var(--text-secondary);">
+            <span id="progress-label">Parsing OCR...</span>
+            <span id="progress-pct">0%</span>
+          </div>
+          <div class="loading-bar-wrap">
+            <div class="loading-bar" id="upload-progress-bar" style="width:0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results panel -->
+      <div class="glass-card p-6" id="results-panel">
+        <div class="section-title"><i data-lucide="test-tube-2" style="width:16px;height:16px;color:var(--accent-teal);"></i> Biomarker Results</div>
+        <div id="biomarker-placeholder" style="text-align:center;padding:30px 0;">
+          <i data-lucide="microscope" style="width:36px;height:36px;color:var(--text-muted);margin:0 auto 10px;display:block;"></i>
+          <p style="color:var(--text-muted);font-size:0.85rem;">Upload a report to see extracted biomarkers.</p>
+        </div>
+        <div id="biomarker-results" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- AI Risk Report -->
+    <div class="glass-card p-6 mt-5" id="ai-risk-panel" style="display:none;">
+      <div class="section-title"><i data-lucide="brain-circuit" style="width:16px;height:16px;color:var(--accent-purple);"></i> AI Risk Assessment</div>
+      <div id="ai-risk-content"></div>
+    </div>
+
+    <!-- Previous reports -->
+    <div class="glass-card p-6 mt-5">
+      <div class="section-title"><i data-lucide="clock" style="width:16px;height:16px;color:var(--text-secondary);"></i> Previous Reports</div>
+      <div id="prev-reports">
+        <div class="log-item">
+          <div><p style="font-size:0.85rem;font-weight:500;">Blood Panel Q1 2025</p><p style="font-size:0.75rem;color:var(--text-secondary);">Uploaded Mar 12, 2025</p></div>
+          <div class="flex gap-2 items-center">
+            <span class="log-tag" style="background:rgba(255,107,107,0.1);color:var(--accent-coral);">1 Alert</span>
+            <button class="icon-btn" style="width:30px;height:30px;border-radius:7px;"><i data-lucide="download" style="width:13px;height:13px;"></i></button>
+          </div>
+        </div>
+        <div class="log-item">
+          <div><p style="font-size:0.85rem;font-weight:500;">Lipid Profile Dec 2024</p><p style="font-size:0.75rem;color:var(--text-secondary);">Uploaded Dec 28, 2024</p></div>
+          <div class="flex gap-2 items-center">
+            <span class="log-tag" style="background:rgba(0,255,179,0.1);color:var(--accent-teal);">Clear</span>
+            <button class="icon-btn" style="width:30px;height:30px;border-radius:7px;"><i data-lucide="download" style="width:13px;height:13px;"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ AI INSIGHTS SECTION ═════════════════════ -->
+  <div id="section-insights" class="section-view">
+    <div class="topbar">
+      <div>
+        <p class="topbar-title">AI Insights</p>
+        <p class="topbar-sub">Powered by Claude 3.5 / Gemini 1.5 via RAG.</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="glass-card p-6">
+        <div class="section-title"><i data-lucide="message-circle" style="width:16px;height:16px;color:var(--accent-purple);"></i> Ask Vigilens AI</div>
+        <div id="chat-messages" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:14px;"></div>
+        <div class="flex gap-2">
+          <input type="text" id="chat-input" class="tracker-input" placeholder="e.g. What does my LDL score mean?" style="flex:1;" onkeydown="if(event.key==='Enter')sendChat()"/>
+          <button class="tracker-btn primary" onclick="sendChat()"><i data-lucide="send" style="width:14px;height:14px;"></i></button>
+        </div>
+      </div>
+      <div class="glass-card p-6">
+        <div class="section-title"><i data-lucide="lightbulb" style="width:16px;height:16px;color:var(--accent-amber);"></i> Lifestyle Interventions</div>
+        <div id="interventions-list">
+          <div class="alert-item warn" style="margin-bottom:10px;">
+            <div class="alert-dot" style="background:var(--accent-amber);"></div>
+            <div><p style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">Reduce saturated fat intake</p><p style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">Elevated LDL suggests limiting red meat and full-fat dairy.</p></div>
+          </div>
+          <div class="alert-item ok" style="margin-bottom:10px;">
+            <div class="alert-dot" style="background:var(--accent-teal);"></div>
+            <div><p style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">Continue aerobic exercise</p><p style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">Your 7-day step average supports cardiovascular health.</p></div>
+          </div>
+          <div class="alert-item critical" style="margin-bottom:10px;">
+            <div class="alert-dot" style="background:var(--accent-coral);"></div>
+            <div><p style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">Hydration protocol</p><p style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">Increase daily water intake to 2.5L to support kidney function.</p></div>
+          </div>
+          <div class="alert-item warn">
+            <div class="alert-dot" style="background:var(--accent-amber);"></div>
+            <div><p style="font-size:0.82rem;font-weight:600;color:var(--text-primary);">Mediterranean diet pattern</p><p style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">Evidence-based diet shown to reduce LDL by 10–15% in 3 months.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ SETTINGS SECTION ════════════════════════ -->
+  <div id="section-settings" class="section-view">
+    <div class="topbar">
+      <div>
+        <p class="topbar-title">Settings</p>
+        <p class="topbar-sub">Manage your account, data, and preferences.</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="glass-card p-6">
+        <div class="section-title"><i data-lucide="user" style="width:16px;height:16px;color:var(--accent-cyan);"></i> Profile</div>
+        <div class="flex flex-col gap-3">
+          <div><label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Full Name</label><input type="text" class="tracker-input" value="Dr. Jane Doe" /></div>
+          <div><label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Email</label><input type="email" class="tracker-input" value="jane@example.com" /></div>
+          <div><label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Date of Birth</label><input type="date" class="tracker-input" value="1990-05-15" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Weight (kg)</label><input type="number" class="tracker-input" value="68" /></div>
+            <div><label style="font-size:0.78rem;color:var(--text-secondary);display:block;margin-bottom:5px;">Height (cm)</label><input type="number" class="tracker-input" value="165" /></div>
+          </div>
+          <button class="tracker-btn primary" onclick="showToast('Profile updated successfully!', 'success')">Save Changes</button>
+        </div>
+      </div>
+
+      <div class="glass-card p-6">
+        <div class="section-title"><i data-lucide="shield-alert" style="width:16px;height:16px;color:var(--accent-coral);"></i> Data & Privacy</div>
+        <div class="flex flex-col gap-3">
+          <div style="padding:14px;background:rgba(0,212,255,0.04);border-radius:10px;border:1px solid var(--border-dim);">
+            <p style="font-size:0.85rem;font-weight:600;margin-bottom:4px;">Export My Data</p>
+            <p style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:10px;">Download all your health data as a JSON archive (GDPR compliant).</p>
+            <button class="tracker-btn ghost" onclick="exportData()"><i data-lucide="download" style="width:14px;height:14px;"></i> Export Data</button>
+          </div>
+          <div style="padding:14px;background:rgba(255,107,107,0.04);border-radius:10px;border:1px solid rgba(255,107,107,0.15);">
+            <p style="font-size:0.85rem;font-weight:600;margin-bottom:4px;color:var(--accent-coral);">Delete Account</p>
+            <p style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:10px;">Permanently purge all data from PostgreSQL, Pinecone, and S3. This is irreversible.</p>
+            <button class="tracker-btn" style="background:rgba(255,107,107,0.1);color:var(--accent-coral);border:1px solid rgba(255,107,107,0.3);" onclick="confirmDelete()">
+              <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Delete Account
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete confirmation modal -->
+    <div id="delete-modal" style="display:none;position:fixed;inset:0;background:rgba(5,10,20,0.85);z-index:1000;display:none;align-items:center;justify-content:center;">
+      <div class="glass-card p-8" style="max-width:420px;width:90%;border-color:rgba(255,107,107,0.3);">
+        <i data-lucide="alert-triangle" style="width:40px;height:40px;color:var(--accent-coral);display:block;margin:0 auto 12px;"></i>
+        <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.2rem;text-align:center;margin-bottom:8px;">Confirm Account Deletion</h3>
+        <p style="font-size:0.85rem;color:var(--text-secondary);text-align:center;margin-bottom:20px;">All data will be permanently erased from all systems. Type your password to confirm.</p>
+        <input type="password" id="delete-confirm-pwd" class="tracker-input mb-3" placeholder="Re-enter your password" />
+        <div class="flex gap-3">
+          <button class="tracker-btn ghost" style="flex:1;" onclick="closeDeleteModal()">Cancel</button>
+          <button class="tracker-btn" style="flex:1;background:var(--accent-coral);color:#fff;border:none;" onclick="executeDelete()">Delete Everything</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script src="app.js"></script>
+<script>
+  // ── Init ───────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+    initDashboard();
+    initCharts();
+    initSmartCards();
+    renderDashboardDate();
+    loadLocalData();
+  });
+
+  function renderDashboardDate() {
+    const now = new Date();
+    document.getElementById('dash-date').textContent = now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  }
+
+  // ── Navigation (SPA routing) ───────────────────────────────
+  function navigate(section, btn) {
+    document.querySelectorAll('.section-view').forEach(v => v.classList.remove('active-view'));
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    const view = document.getElementById('section-' + section);
+    if (view) view.classList.add('active-view');
+    if (btn) btn.classList.add('active');
+    trackNavigation(section);
+    closeSidebar();
+    // Re-init icons
+    lucide.createIcons();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── Sidebar mobile ─────────────────────────────────────────
+  function toggleSidebar() {
+    const sb = document.getElementById('sidebar');
+    const ov = document.getElementById('mob-overlay');
+    sb.classList.toggle('open');
+    ov.classList.toggle('visible');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('mob-overlay').classList.remove('visible');
+  }
+
+  // ── Dashboard init ─────────────────────────────────────────
+  function initDashboard() {
+    // Animate VCI needle
+    setTimeout(() => { document.getElementById('vci-needle').style.left = '72%'; }, 300);
+  }
+
+  function refreshDashboard() {
+    showToast('Fetching latest data from API…', 'success', 2000);
+    // In production: call /api/vitals and update values
+    const newHR = Math.floor(68 + Math.random() * 12);
+    document.getElementById('hr-val').textContent = newHR + ' ';
+    document.getElementById('hr-val').innerHTML += '<span style="font-size:0.8rem;color:var(--text-secondary);">bpm</span>';
+  }
+
+  // ── Charts ─────────────────────────────────────────────────
+  Chart.defaults.color = '#7A9CC4';
+  Chart.defaults.borderColor = 'rgba(0,212,255,0.07)';
+
+  const CHART_OPTS = (label, color) => ({
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0F1D35', borderColor: 'rgba(0,212,255,0.3)', borderWidth: 1, titleColor: '#E8F4FD', bodyColor: '#7A9CC4', padding: 10 } },
+    scales: {
+      x: { grid: { color: 'rgba(0,212,255,0.05)' }, ticks: { font: { family: 'Space Mono', size: 10 } } },
+      y: { grid: { color: 'rgba(0,212,255,0.05)' }, ticks: { font: { family: 'Space Mono', size: 10 } } }
+    },
+    elements: { point: { radius: 4, hoverRadius: 6 }, line: { tension: 0.4 } }
+  });
+
+  const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const HR_DATA = [70,68,72,65,74,71,69];
+  const SLEEP_DATA = [6.5,7.2,8.0,6.8,7.5,7.0,7.2];
+
+  let hrChart, sleepChart, vitalsCombinedChart;
+
+  function initCharts() {
+    const hrCtx = document.getElementById('hr-chart');
+    if (hrCtx) {
+      hrChart = new Chart(hrCtx, {
+        type: 'line',
+        data: {
+          labels: DAYS,
+          datasets: [{
+            label: 'Heart Rate (bpm)',
+            data: HR_DATA,
+            borderColor: '#FF6B6B',
+            backgroundColor: 'rgba(255,107,107,0.08)',
+            fill: true,
+          }]
+        },
+        options: CHART_OPTS('Heart Rate', '#FF6B6B')
+      });
+    }
+
+    const sleepCtx = document.getElementById('sleep-chart');
+    if (sleepCtx) {
+      sleepChart = new Chart(sleepCtx, {
+        type: 'bar',
+        data: {
+          labels: DAYS,
+          datasets: [{
+            label: 'Sleep (hrs)',
+            data: SLEEP_DATA,
+            backgroundColor: SLEEP_DATA.map(h => h >= 7 ? 'rgba(0,255,179,0.5)' : 'rgba(255,179,71,0.5)'),
+            borderColor: SLEEP_DATA.map(h => h >= 7 ? '#00FFB3' : '#FFB347'),
+            borderWidth: 1, borderRadius: 6,
+          }]
+        },
+        options: { ...CHART_OPTS('Sleep', '#00FFB3'), scales: { ...CHART_OPTS().scales, y: { min: 4, max: 10 } } }
+      });
+    }
+
+    const vcCtx = document.getElementById('vitals-combined-chart');
+    if (vcCtx) {
+      vitalsCombinedChart = new Chart(vcCtx, {
+        type: 'line',
+        data: {
+          labels: DAYS,
+          datasets: [
+            { label: 'Heart Rate (bpm)', data: HR_DATA, borderColor: '#FF6B6B', backgroundColor: 'transparent', yAxisID: 'y' },
+            { label: 'Sleep (hrs)', data: SLEEP_DATA, borderColor: '#00FFB3', backgroundColor: 'transparent', yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          ...CHART_OPTS(), responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: true, labels: { color: '#7A9CC4', font: { family: 'Space Mono', size: 10 } } } },
+          scales: {
+            y: { type: 'linear', position: 'left', grid: { color: 'rgba(0,212,255,0.05)' }, ticks: { color: '#FF6B6B', font: { family: 'Space Mono', size: 10 } } },
+            y1: { type: 'linear', position: 'right', grid: { display: false }, ticks: { color: '#00FFB3', font: { family: 'Space Mono', size: 10 } } },
+            x: { grid: { color: 'rgba(0,212,255,0.05)' }, ticks: { font: { family: 'Space Mono', size: 10 } } }
+          }
+        }
+      });
+    }
+  }
+
+  // ── Smart Cards (Most Visited) ─────────────────────────────
+  const NAV_HISTORY = JSON.parse(localStorage.getItem('vg_nav_history') || '{}');
+  const SECTION_META = {
+    dashboard: { label: 'Dashboard', icon: 'layout-dashboard', color: 'var(--accent-cyan)' },
+    vitals: { label: 'Vitals Tracker', icon: 'activity', color: 'var(--accent-coral)' },
+    workout: { label: 'Workout Logger', icon: 'dumbbell', color: 'var(--accent-amber)' },
+    nutrition: { label: 'Nutrition', icon: 'salad', color: 'var(--accent-teal)' },
+    water: { label: 'Hydration', icon: 'droplets', color: 'var(--accent-cyan)' },
+    medical: { label: 'Lab Reports', icon: 'file-text', color: 'var(--accent-purple)' },
+    insights: { label: 'AI Insights', icon: 'brain-circuit', color: 'var(--accent-purple)' },
+  };
+
+  function trackNavigation(section) {
+    NAV_HISTORY[section] = (NAV_HISTORY[section] || 0) + 1;
+    localStorage.setItem('vg_nav_history', JSON.stringify(NAV_HISTORY));
+    renderSmartCards();
+  }
+
+  function initSmartCards() { renderSmartCards(); }
+
+  function renderSmartCards() {
+    const sorted = Object.entries(NAV_HISTORY).sort((a,b) => b[1]-a[1]).slice(0,3);
+    const defaults = [['vitals',3],['medical',2],['insights',1]];
+    const list = sorted.length >= 3 ? sorted : defaults;
+    const container = document.getElementById('smart-cards-list');
+    if (!container) return;
+    container.innerHTML = list.map(([sec, count], i) => {
+      const meta = SECTION_META[sec] || { label: sec, icon: 'star', color: 'var(--accent-cyan)' };
+      return `<div class="smart-card glass-card" style="margin-bottom:10px;" onclick="navigate('${sec}', document.querySelector('[data-section=${sec}]'))">
+        <span class="smart-rank">#${i+1}</span>
+        <div style="width:34px;height:34px;border-radius:9px;background:rgba(0,212,255,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i data-lucide="${meta.icon}" style="width:15px;height:15px;color:${meta.color};"></i>
+        </div>
+        <div style="flex:1;">
+          <p style="font-size:0.84rem;font-weight:600;color:var(--text-primary);">${meta.label}</p>
+          <p style="font-size:0.72rem;color:var(--text-secondary);">${count} visit${count!==1?'s':''}</p>
+        </div>
+        <i data-lucide="chevron-right" style="width:14px;height:14px;color:var(--text-muted);"></i>
+      </div>`;
+    }).join('');
+    lucide.createIcons();
+  }
+
+  // ── Local state ────────────────────────────────────────────
+  const state = { hrLogs: [], sleepLogs: [], workoutLogs: [], foodLogs: [], waterTotal: 0, waterLogs: [] };
+
+  function loadLocalData() {
+    const saved = JSON.parse(localStorage.getItem('vg_state') || 'null');
+    if (saved) { Object.assign(state, saved); renderAllLogs(); }
+  }
+  function saveState() { localStorage.setItem('vg_state', JSON.stringify(state)); }
+
+  // ── Vitals ─────────────────────────────────────────────────
+  function logVital(type) {
+    if (type === 'hr') {
+      const val = parseFloat(document.getElementById('hr-input').value);
+      const ctx = document.getElementById('hr-context').value;
+      if (!val || val < 40 || val > 220) { showToast('Enter a valid heart rate (40–220 bpm).', 'warn'); return; }
+      state.hrLogs.unshift({ val, ctx, ts: new Date().toLocaleTimeString() });
+      if (state.hrLogs.length > 7) state.hrLogs.pop();
+      const avg = (state.hrLogs.reduce((s,l)=>s+l.val,0)/state.hrLogs.length).toFixed(0);
+      document.getElementById('hr-avg-display').textContent = avg + ' bpm';
+      document.getElementById('hr-input').value = '';
+      renderHRLogs();
+      showToast(`Heart rate logged: ${val} bpm`, 'success', 2500);
+    } else {
+      const val = parseFloat(document.getElementById('sleep-input').value);
+      const quality = document.getElementById('sleep-quality').value;
+      if (!val || val < 1 || val > 14) { showToast('Enter valid sleep hours (1–14).', 'warn'); return; }
+      state.sleepLogs.unshift({ val, quality, ts: new Date().toLocaleTimeString() });
+      if (state.sleepLogs.length > 7) state.sleepLogs.pop();
+      const avg = (state.sleepLogs.reduce((s,l)=>s+l.val,0)/state.sleepLogs.length).toFixed(1);
+      document.getElementById('sleep-avg-display').textContent = avg + ' hrs';
+      document.getElementById('sleep-input').value = '';
+      renderSleepLogs();
+      showToast(`Sleep logged: ${val} hrs — ${quality}`, 'success', 2500);
+    }
+    saveState();
+  }
+
+  function renderHRLogs() {
+    const el = document.getElementById('hr-logs');
+    if (!el) return;
+    el.innerHTML = state.hrLogs.slice(0,5).map(l =>
+      `<div class="log-item"><div><span style="font-family:'Space Mono',monospace;font-size:0.9rem;font-weight:700;color:var(--accent-coral);">${l.val} bpm</span> <span style="font-size:0.75rem;color:var(--text-secondary);">${l.ctx}</span></div><span style="font-size:0.72rem;color:var(--text-muted);">${l.ts}</span></div>`
+    ).join('');
+  }
+  function renderSleepLogs() {
+    const el = document.getElementById('sleep-logs');
+    if (!el) return;
+    el.innerHTML = state.sleepLogs.slice(0,5).map(l =>
+      `<div class="log-item"><div><span style="font-family:'Space Mono',monospace;font-size:0.9rem;font-weight:700;color:var(--accent-teal);">${l.val}h</span> <span style="font-size:0.75rem;color:var(--text-secondary);">${l.quality}</span></div><span style="font-size:0.72rem;color:var(--text-muted);">${l.ts}</span></div>`
+    ).join('');
+  }
+
+  // ── Workout ────────────────────────────────────────────────
+  const CAL_RATES = { running:9.8, cycling:7.5, swimming:8.3, weightlifting:5.0, yoga:3.0, hiit:11.0, walking:4.5, other:5.0 };
+  const INTENSITY_MULT = { low:0.7, moderate:1.0, high:1.3, max:1.5 };
+
+  function logWorkout() {
+    const type = document.getElementById('workout-type').value;
+    const dur = parseInt(document.getElementById('workout-duration').value);
+    const intensity = document.getElementById('workout-intensity').value;
+    const notes = document.getElementById('workout-notes').value;
+    if (!dur || dur < 1) { showToast('Enter a valid duration.', 'warn'); return; }
+    const cals = Math.round((CAL_RATES[type] || 5) * INTENSITY_MULT[intensity] * dur / 60 * 70); // 70kg estimate
+    state.workoutLogs.unshift({ type, dur, intensity, notes, cals, ts: new Date().toLocaleTimeString() });
+    document.getElementById('cal-estimate').textContent = cals + ' kcal';
+    document.getElementById('workout-duration').value = '';
+    document.getElementById('workout-notes').value = '';
+    renderWorkoutLogs();
+    saveState();
+    showToast(`Workout logged! Est. ${cals} kcal burned.`, 'success');
+  }
+
+  document.addEventListener('change', () => {
+    const type = document.getElementById('workout-type')?.value;
+    const dur = parseInt(document.getElementById('workout-duration')?.value);
+    const intensity = document.getElementById('workout-intensity')?.value;
+    if (type && dur && intensity) {
+      const cals = Math.round((CAL_RATES[type]||5) * INTENSITY_MULT[intensity] * dur/60 * 70);
+      const el = document.getElementById('cal-estimate');
+      if (el) el.textContent = cals + ' kcal';
+    }
+  });
+
+  function renderWorkoutLogs() {
+    const el = document.getElementById('workout-log-list');
+    if (!el) return;
+    el.innerHTML = state.workoutLogs.slice(0,10).map(l =>
+      `<div class="log-item">
+        <div>
+          <span style="font-size:0.85rem;font-weight:600;text-transform:capitalize;">${l.type}</span>
+          <span style="font-size:0.75rem;color:var(--text-secondary);margin-left:6px;">${l.dur} min · ${l.intensity}</span>
+          ${l.notes ? `<p style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">${l.notes}</p>` : ''}
+        </div>
+        <span class="log-tag" style="background:rgba(255,179,71,0.1);color:var(--accent-amber);">${l.cals} kcal</span>
+      </div>`
+    ).join('') || '<p style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:20px;">No workouts logged yet.</p>';
+  }
+
+  // ── Nutrition ──────────────────────────────────────────────
+  const FOOD_DB = {
+    'brown rice': { cal:130, protein:2.7, carbs:28, fat:0.9, fiber:1.8 },
+    'chicken breast': { cal:165, protein:31, carbs:0, fat:3.6, fiber:0 },
+    'oatmeal': { cal:71, protein:2.5, carbs:12, fat:1.4, fiber:1.7 },
+    'banana': { cal:89, protein:1.1, carbs:23, fat:0.3, fiber:2.6 },
+    'eggs': { cal:155, protein:13, carbs:1.1, fat:11, fiber:0 },
+    'salad': { cal:20, protein:1.5, carbs:3.5, fat:0.3, fiber:2 },
+    'milk': { cal:42, protein:3.4, carbs:5, fat:1, fiber:0 },
+    'almonds': { cal:579, protein:21, carbs:22, fat:50, fiber:12 },
+  };
+
+  const macroTotals = { cal:0, protein:0, carbs:0, fat:0, fiber:0 };
+
+  function logFood() {
+    const name = document.getElementById('food-name').value.trim().toLowerCase();
+    const qty = parseFloat(document.getElementById('food-qty').value);
+    const unit = document.getElementById('food-unit').value;
+    const meal = document.getElementById('food-meal').value;
+    if (!name || !qty) { showToast('Enter food name and quantity.', 'warn'); return; }
+
+    const base = FOOD_DB[name] || { cal:50, protein:2, carbs:8, fat:1, fiber:1 };
+    const scale = unit === 'g' ? qty/100 : qty;
+    const item = { name, qty, unit, meal, cal: Math.round(base.cal*scale), protein: Math.round(base.protein*scale*10)/10, carbs: Math.round(base.carbs*scale*10)/10, fat: Math.round(base.fat*scale*10)/10, fiber: Math.round(base.fiber*scale*10)/10, ts: new Date().toLocaleTimeString() };
+
+    state.foodLogs.unshift(item);
+    for (const k of ['cal','protein','carbs','fat','fiber']) macroTotals[k] += item[k];
+    updateMacroBars();
+    renderFoodLogs();
+    document.getElementById('food-name').value = '';
+    document.getElementById('food-qty').value = '';
+    saveState();
+    showToast(`Logged ${name} (${item.cal} kcal)`, 'success', 2500);
+  }
+
+  function updateMacroBars() {
+    const goalCal = 2000;
+    document.getElementById('total-cals').textContent = macroTotals.cal + ' kcal';
+    document.getElementById('cal-bar').style.width = Math.min(macroTotals.cal/goalCal*100, 100) + '%';
+    document.getElementById('protein-val').textContent = macroTotals.protein + 'g';
+    document.getElementById('carbs-val').textContent = macroTotals.carbs + 'g';
+    document.getElementById('fat-val').textContent = macroTotals.fat + 'g';
+    document.getElementById('fiber-val').textContent = macroTotals.fiber + 'g';
+    document.getElementById('protein-bar').style.width = Math.min(macroTotals.protein/60*100,100) + '%';
+    document.getElementById('carbs-bar').style.width = Math.min(macroTotals.carbs/250*100,100) + '%';
+    document.getElementById('fat-bar').style.width = Math.min(macroTotals.fat/65*100,100) + '%';
+    document.getElementById('fiber-bar').style.width = Math.min(macroTotals.fiber/30*100,100) + '%';
+  }
+
+  function renderFoodLogs() {
+    const el = document.getElementById('food-log-list');
+    if (!el) return;
+    el.innerHTML = state.foodLogs.slice(0,8).map(l =>
+      `<div class="log-item">
+        <div>
+          <span style="font-size:0.84rem;font-weight:500;text-transform:capitalize;">${l.name}</span>
+          <span style="font-size:0.72rem;color:var(--text-secondary);margin-left:6px;">${l.qty}${l.unit} · ${l.meal}</span>
+        </div>
+        <span style="font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--accent-cyan);">${l.cal} kcal</span>
+      </div>`
+    ).join('') || '<p style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:20px;">No foods logged today.</p>';
+  }
+
+  // ── Water ──────────────────────────────────────────────────
+  const WATER_GOAL = 2500;
+
+  function addWater(preset) {
+    const custom = document.getElementById('water-custom');
+    const ml = preset || parseInt(custom?.value);
+    if (!ml || ml < 10) { showToast('Enter a valid amount (min 10ml).', 'warn'); return; }
+    state.waterTotal = Math.min(state.waterTotal + ml, WATER_GOAL);
+    state.waterLogs.unshift({ ml, ts: new Date().toLocaleTimeString() });
+    updateWaterRing();
+    renderWaterLogs();
+    if (custom) custom.value = '';
+    saveState();
+    if (state.waterTotal >= WATER_GOAL) showToast('🎉 Daily hydration goal reached!', 'success', 3000);
+    else showToast(`+${ml}ml logged. ${WATER_GOAL - state.waterTotal}ml remaining.`, 'success', 2000);
+  }
+
+  function updateWaterRing() {
+    const pct = Math.min(state.waterTotal / WATER_GOAL, 1);
+    const circumference = 2 * Math.PI * 50; // r=50
+    const offset = circumference * (1 - pct);
+    const circle = document.getElementById('water-ring-circle');
+    if (circle) circle.style.strokeDashoffset = offset;
+    const rv = document.getElementById('water-ring-val');
+    if (rv) rv.textContent = Math.round(pct * 100) + '%';
+    const tv = document.getElementById('water-total-ml');
+    if (tv) tv.textContent = state.waterTotal + ' ml';
+    const rem = document.getElementById('water-remaining');
+    if (rem) rem.textContent = Math.max(WATER_GOAL - state.waterTotal, 0) + ' ml remaining';
+  }
+
+  function renderWaterLogs() {
+    const el = document.getElementById('water-log-list');
+    if (!el) return;
+    el.innerHTML = state.waterLogs.slice(0,10).map(l =>
+      `<div class="log-item">
+        <div style="display:flex;align-items:center;gap:8px;"><i data-lucide="droplet" style="width:14px;height:14px;color:var(--accent-cyan);"></i><span style="font-size:0.85rem;">${l.ml} ml</span></div>
+        <span style="font-size:0.72rem;color:var(--text-muted);">${l.ts}</span>
+      </div>`
+    ).join('') || '<p style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:20px;">No water logged yet.</p>';
+    lucide.createIcons();
+  }
+
+  // ── Medical Upload ─────────────────────────────────────────
+  let uploadInterval;
+
+  function handleFileUpload(file) {
+    if (!file) return;
+    if (!file.name.match(/\.(pdf|png|jpg|jpeg)$/i)) { showToast('Format not supported. Upload PDF or image.', 'error'); return; }
+    if (file.size > 20 * 1024 * 1024) { showToast('File too large. Max 20MB.', 'error'); return; }
+
+    const idleEl = document.getElementById('upload-idle');
+    const loadEl = document.getElementById('upload-loading');
+    const statusText = document.getElementById('upload-status-text');
+    const statusSub = document.getElementById('upload-status-sub');
+    const progressWrap = document.getElementById('upload-progress-wrap');
+    const progressBar = document.getElementById('upload-progress-bar');
+    const progressLabel = document.getElementById('progress-label');
+    const progressPct = document.getElementById('progress-pct');
+
+    idleEl.style.display = 'none';
+    loadEl.style.display = 'block';
+    progressWrap.style.display = 'block';
+
+    const stages = [
+      { label: 'Uploading to S3…', sub: 'Encrypting with AES-256', pct: 20 },
+      { label: 'Running OCR (AWS Textract)…', sub: 'Extracting text and tables from PDF', pct: 45 },
+      { label: 'Parsing biomarkers…', sub: 'Mapping to standard lab schema', pct: 65 },
+      { label: 'Generating AI risk report…', sub: 'Querying Claude 3.5 via RAG pipeline', pct: 85 },
+      { label: 'Indexing to Pinecone…', sub: 'Storing medical embeddings for future context', pct: 95 },
+      { label: 'Complete!', sub: 'Report processed successfully', pct: 100 },
+    ];
+
+    let stageIdx = 0;
+    uploadInterval = setInterval(() => {
+      if (stageIdx >= stages.length) {
+        clearInterval(uploadInterval);
+        idleEl.style.display = 'block';
+        loadEl.style.display = 'none';
+        setTimeout(() => { progressWrap.style.display = 'none'; progressBar.style.width = '0%'; }, 800);
+        showUploadResults();
+        document.getElementById('report-badge').textContent = '3';
+        return;
+      }
+      const s = stages[stageIdx++];
+      statusText.textContent = s.label;
+      statusSub.textContent = s.sub;
+      progressLabel.textContent = s.label;
+      progressPct.textContent = s.pct + '%';
+      progressBar.style.width = s.pct + '%';
+    }, 1200);
+  }
+
+  function showUploadResults() {
+    const ph = document.getElementById('biomarker-placeholder');
+    const res = document.getElementById('biomarker-results');
+    const aiPanel = document.getElementById('ai-risk-panel');
+    ph.style.display = 'none'; res.style.display = 'block'; aiPanel.style.display = 'block';
+
+    const biomarkers = [
+      { name: 'LDL Cholesterol', val: '142 mg/dL', ref: '<100 mg/dL', status: 'high' },
+      { name: 'HDL Cholesterol', val: '55 mg/dL', ref: '>40 mg/dL', status: 'normal' },
+      { name: 'Triglycerides', val: '148 mg/dL', ref: '<150 mg/dL', status: 'normal' },
+      { name: 'HbA1c', val: '5.4%', ref: '<5.7%', status: 'normal' },
+      { name: 'Fasting Glucose', val: '96 mg/dL', ref: '70–99 mg/dL', status: 'normal' },
+      { name: 'Hemoglobin', val: '13.2 g/dL', ref: '12–16 g/dL', status: 'normal' },
+      { name: 'Creatinine', val: '0.9 mg/dL', ref: '0.6–1.2 mg/dL', status: 'normal' },
+    ];
+
+    res.innerHTML = biomarkers.map(b => {
+      const color = b.status === 'high' ? 'var(--accent-coral)' : b.status === 'low' ? 'var(--accent-amber)' : 'var(--accent-teal)';
+      const bg = b.status === 'high' ? 'rgba(255,107,107,0.06)' : b.status === 'low' ? 'rgba(255,179,71,0.06)' : 'rgba(0,255,179,0.06)';
+      return `<div class="log-item" style="background:${bg};padding:10px;border-radius:8px;margin-bottom:4px;">
+        <div><p style="font-size:0.82rem;font-weight:600;">${b.name}</p><p style="font-size:0.72rem;color:var(--text-secondary);">Ref: ${b.ref}</p></div>
+        <span style="font-family:'Space Mono',monospace;font-size:0.82rem;font-weight:700;color:${color};">${b.val}</span>
+      </div>`;
+    }).join('');
+
+    document.getElementById('ai-risk-content').innerHTML = `
+      <div class="alert-item critical" style="margin-bottom:10px;">
+        <div class="alert-dot" style="background:var(--accent-coral);"></div>
+        <div><p style="font-size:0.85rem;font-weight:600;color:var(--text-primary);">⚠️ Elevated Cardiovascular Risk</p><p style="font-size:0.78rem;color:var(--text-secondary);margin-top:4px;">LDL at 142 mg/dL is 42% above the optimal threshold. Combined with your current activity data, the Framingham Risk Score estimates a 7.2% 10-year cardiovascular event risk — borderline elevated.</p></div>
+      </div>
+      <div class="alert-item ok">
+        <div class="alert-dot" style="background:var(--accent-teal);"></div>
+        <div><p style="font-size:0.85rem;font-weight:600;color:var(--text-primary);">✅ Metabolic Panel Normal</p><p style="font-size:0.78rem;color:var(--text-secondary);margin-top:4px;">HbA1c (5.4%) and fasting glucose (96 mg/dL) are within optimal ranges. Pre-diabetic risk is low. Maintain current dietary habits.</p></div>
+      </div>`;
+    showToast('Report processed! AI analysis ready.', 'success', 3000);
+    lucide.createIcons();
+  }
+
+  // Drag-and-drop
+  const uploadZone = document.getElementById('upload-zone');
+  if (uploadZone) {
+    uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', (e) => { e.preventDefault(); uploadZone.classList.remove('dragover'); const f = e.dataTransfer.files[0]; if (f) handleFileUpload(f); });
+  }
+
+  // ── AI Chat ────────────────────────────────────────────────
+  const AI_RESPONSES = {
+    'ldl': 'LDL (Low-Density Lipoprotein) is often called "bad cholesterol." Your recent value of 142 mg/dL is above the optimal range of <100 mg/dL. This can contribute to plaque buildup in arteries. Consider reducing saturated fats and increasing soluble fiber intake.',
+    'hba1c': 'Your HbA1c of 5.4% is in the normal range (<5.7%). This reflects your average blood glucose over the past 3 months. Great news — your metabolic control is healthy!',
+    'sleep': `Your 7-day sleep average is ${(state.sleepLogs.reduce((s,l)=>s+l.val,0)/(state.sleepLogs.length||1)).toFixed(1) || '7.1'} hrs. The recommended range is 7–9 hours for adults. Poor sleep is linked to elevated cortisol, which may worsen cardiovascular risk.`,
+    'water': 'Adequate hydration (≥2L/day) supports kidney filtration, blood viscosity, and metabolic rate. Given your elevated LDL, hydration may help with cardiovascular efficiency.',
+    'default': 'Based on your health profile, I recommend maintaining your current exercise routine while addressing the elevated LDL through dietary modifications. Would you like a detailed meal plan recommendation?'
+  };
+
+  function sendChat() {
+    const input = document.getElementById('chat-input');
+    const messages = document.getElementById('chat-messages');
+    const query = input.value.trim();
+    if (!query) return;
+
+    messages.innerHTML += `<div style="align-self:flex-end;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.2);border-radius:12px 12px 2px 12px;padding:10px 14px;max-width:85%;font-size:0.85rem;">${query}</div>`;
+    input.value = '';
+    messages.scrollTop = messages.scrollHeight;
+
+    setTimeout(() => {
+      const key = Object.keys(AI_RESPONSES).find(k => query.toLowerCase().includes(k)) || 'default';
+      const reply = AI_RESPONSES[key];
+      messages.innerHTML += `<div style="align-self:flex-start;background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.2);border-radius:2px 12px 12px 12px;padding:10px 14px;max-width:90%;font-size:0.85rem;color:var(--text-primary);">
+        <span style="font-size:0.68rem;color:var(--accent-purple);font-family:'Space Mono',monospace;display:block;margin-bottom:4px;">VIGILENS AI</span>${reply}</div>`;
+      messages.scrollTop = messages.scrollHeight;
+    }, 900);
+  }
+
+  // ── Settings ───────────────────────────────────────────────
+  function exportData() {
+    const data = { profile: { name: 'Dr. Jane Doe', email: 'jane@example.com' }, vitals: state.hrLogs, sleep: state.sleepLogs, workouts: state.workoutLogs, nutrition: state.foodLogs, water: state.waterLogs, exported_at: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vigilens_export.json'; a.click();
+    showToast('Data exported successfully.', 'success');
+  }
+
+  function confirmDelete() {
+    const modal = document.getElementById('delete-modal');
+    modal.style.display = 'flex';
+    lucide.createIcons();
+  }
+  function closeDeleteModal() { document.getElementById('delete-modal').style.display = 'none'; }
+  function executeDelete() {
+    const pwd = document.getElementById('delete-confirm-pwd').value;
+    if (!pwd) { showToast('Please enter your password.', 'warn'); return; }
+    closeDeleteModal();
+    showToast('Initiating data purge across all systems…', 'warn', 3000);
+    setTimeout(() => { localStorage.clear(); showToast('Account deleted. Redirecting…', 'success', 2000); setTimeout(() => { window.location.href = 'index.html'; }, 2000); }, 2000);
+  }
+
+  function logout() {
+    showToast('Logging out…', 'success', 1500);
+    setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+  }
+
+  function renderAllLogs() {
+    renderHRLogs(); renderSleepLogs(); renderWorkoutLogs(); renderFoodLogs(); renderWaterLogs(); updateWaterRing();
+    for (const l of state.foodLogs) { for (const k of ['cal','protein','carbs','fat','fiber']) macroTotals[k] += l[k] || 0; }
+    updateMacroBars();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vigilens — Health Intelligence Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    :root {
+      --bg-primary: #050A14;
+      --bg-secondary: #0C1526;
+      --bg-card: #0F1D35;
+      --accent-cyan: #00D4FF;
+      --accent-teal: #00FFB3;
+      --accent-coral: #FF6B6B;
+      --accent-amber: #FFB347;
+      --text-primary: #E8F4FD;
+      --text-secondary: #7A9CC4;
+      --border-dim: rgba(0,212,255,0.12);
+      --border-active: rgba(0,212,255,0.45);
+      --glow-cyan: 0 0 30px rgba(0,212,255,0.25);
+      --glow-teal: 0 0 30px rgba(0,255,179,0.2);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* Dot-grid background */
+    .dot-grid {
+      background-image: radial-gradient(circle, rgba(0,212,255,0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    /* Animated gradient orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      animation: orbFloat 12s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 420px; height: 420px; background: radial-gradient(circle, rgba(0,212,255,0.18) 0%, transparent 70%); top: -80px; left: -80px; }
+    .orb-2 { width: 320px; height: 320px; background: radial-gradient(circle, rgba(0,255,179,0.12) 0%, transparent 70%); bottom: 10%; right: 5%; animation-delay: -6s; }
+    @keyframes orbFloat { from { transform: translate(0,0) scale(1); } to { transform: translate(30px, 20px) scale(1.08); } }
+
+    /* Logo */
+    .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; letter-spacing: -0.02em; }
+    .logo-v { color: var(--accent-cyan); }
+
+    /* Glass card */
+    .glass-card {
+      background: rgba(15,29,53,0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-dim);
+      border-radius: 16px;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .glass-card:hover { border-color: var(--border-active); box-shadow: var(--glow-cyan); }
+
+    /* Input fields */
+    .vg-input {
+      width: 100%;
+      background: rgba(5,10,20,0.8);
+      border: 1px solid rgba(0,212,255,0.2);
+      border-radius: 10px;
+      padding: 12px 16px 12px 42px;
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    .vg-input:focus { border-color: var(--accent-cyan); box-shadow: 0 0 0 3px rgba(0,212,255,0.12); }
+    .vg-input::placeholder { color: var(--text-secondary); }
+    .input-wrap { position: relative; }
+    .input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
+    .input-icon-right { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); cursor: pointer; transition: color 0.2s; }
+    .input-icon-right:hover { color: var(--accent-cyan); }
+
+    /* Password strength */
+    .strength-bar { height: 3px; border-radius: 2px; transition: width 0.4s ease, background-color 0.4s ease; }
+
+    /* Primary button */
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-cyan), #0099CC);
+      color: #050A14;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(0,212,255,0.35); }
+    .btn-primary:hover::after { opacity: 1; }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    /* OAuth button */
+    .btn-oauth {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid var(--border-dim);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-oauth:hover { border-color: var(--border-active); background: rgba(0,212,255,0.04); }
+
+    /* Divider */
+    .divider { display: flex; align-items: center; gap: 12px; color: var(--text-secondary); font-size: 0.8rem; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border-dim); }
+
+    /* Tab toggle */
+    .tab-btn {
+      flex: 1; padding: 10px; border-radius: 8px; font-family: 'Syne', sans-serif;
+      font-weight: 600; font-size: 0.88rem; cursor: pointer; border: none;
+      transition: background 0.2s, color 0.2s;
+      background: transparent; color: var(--text-secondary);
+    }
+    .tab-btn.active { background: rgba(0,212,255,0.15); color: var(--accent-cyan); }
+
+    /* Toast */
+    #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+    .toast {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+      padding: 12px 16px;
+      min-width: 280px;
+      max-width: 360px;
+      pointer-events: all;
+      animation: toastIn 0.35s cubic-bezier(0.34,1.56,0.64,1) forwards;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    }
+    .toast.out { animation: toastOut 0.3s ease forwards; }
+    .toast-error { border-color: rgba(255,107,107,0.4); }
+    .toast-success { border-color: rgba(0,255,179,0.4); }
+    .toast-warn { border-color: rgba(255,179,71,0.4); }
+    .toast-icon { width: 20px; height: 20px; flex-shrink: 0; }
+    .toast-msg { font-size: 0.88rem; color: var(--text-primary); flex: 1; }
+    @keyframes toastIn { from { opacity:0; transform: translateX(30px); } to { opacity:1; transform: translateX(0); } }
+    @keyframes toastOut { from { opacity:1; transform: translateX(0); } to { opacity:0; transform: translateX(30px); } }
+
+    /* Validation error */
+    .field-error { font-size: 0.78rem; color: var(--accent-coral); margin-top: 4px; display: none; }
+    .field-error.visible { display: block; }
+    .vg-input.error { border-color: rgba(255,107,107,0.5); }
+
+    /* Pulse badge */
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(0,255,179,0.1); border: 1px solid rgba(0,255,179,0.3);
+      border-radius: 100px; padding: 3px 10px; font-size: 0.72rem;
+      font-family: 'Space Mono', monospace; color: var(--accent-teal);
+    }
+    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-teal); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity:1; transform: scale(1); } 50% { opacity:0.5; transform: scale(0.7); } }
+
+    /* Feature pills */
+    .feature-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(0,212,255,0.06); border: 1px solid var(--border-dim);
+      border-radius: 100px; padding: 5px 12px; font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+    .feature-chip i { color: var(--accent-cyan); }
+
+    /* Loading spinner */
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(5,10,20,0.3); border-top-color: #050A14; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Slide transition */
+    .form-panel { transition: opacity 0.3s ease, transform 0.3s ease; }
+    .form-panel.hidden-panel { opacity: 0; transform: translateY(8px); pointer-events: none; display: none; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: var(--bg-primary); } ::-webkit-scrollbar-thumb { background: var(--border-dim); border-radius: 3px; }
+  </style>
+</head>
+<body class="dot-grid">
+  <!-- Background orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <!-- Toast container -->
+  <div id="toast-container" role="alert" aria-live="polite"></div>
+
+  <div class="relative z-10 min-h-screen flex flex-col lg:flex-row">
+
+    <!-- ── LEFT PANEL (brand / features) ──────────────────── -->
+    <div class="hidden lg:flex flex-col justify-between w-[480px] xl:w-[540px] shrink-0 p-10 xl:p-14 border-r" style="border-color: var(--border-dim);">
+      <!-- Logo -->
+      <div class="flex items-center gap-3">
+        <div style="width:40px;height:40px;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-teal));border-radius:10px;display:flex;align-items:center;justify-content:center;">
+          <span style="font-family:'Syne',sans-serif;font-weight:800;color:#050A14;font-size:1.2rem;">V</span>
+        </div>
+        <span class="logo-text text-xl" style="color:var(--text-primary);">vigilens</span>
+        <div class="live-badge ml-auto">
+          <div class="pulse-dot"></div>
+          LIVE
+        </div>
+      </div>
+
+      <!-- Tagline -->
+      <div>
+        <p style="font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--text-secondary);letter-spacing:0.15em;margin-bottom:16px;">HEALTH INTELLIGENCE PLATFORM</p>
+        <h1 style="font-family:'Syne',sans-serif;font-weight:800;font-size:2.8rem;line-height:1.1;letter-spacing:-0.03em;color:var(--text-primary);">
+          Monitor.<br/>
+          <span style="color:var(--accent-cyan);">Understand.</span><br/>
+          Act.
+        </h1>
+        <p style="margin-top:20px;font-size:0.95rem;line-height:1.7;color:var(--text-secondary);max-width:380px;">
+          AI-driven wellness ecosystem that bridges passive activity tracking with proactive medical diagnostic intelligence.
+        </p>
+      </div>
+
+      <!-- Feature chips -->
+      <div class="flex flex-col gap-3">
+        <p style="font-size:0.75rem;color:var(--text-secondary);font-family:'Space Mono',monospace;letter-spacing:0.1em;">CAPABILITIES</p>
+        <div class="flex flex-wrap gap-2">
+          <span class="feature-chip"><i data-lucide="activity" style="width:13px;height:13px;"></i>Vitals Tracking</span>
+          <span class="feature-chip"><i data-lucide="file-text" style="width:13px;height:13px;"></i>Medical OCR</span>
+          <span class="feature-chip"><i data-lucide="brain-circuit" style="width:13px;height:13px;"></i>AI Risk Prediction</span>
+          <span class="feature-chip"><i data-lucide="shield-check" style="width:13px;height:13px;"></i>GDPR Compliant</span>
+          <span class="feature-chip"><i data-lucide="droplets" style="width:13px;height:13px;"></i>Nutrition Tracking</span>
+          <span class="feature-chip"><i data-lucide="trending-up" style="width:13px;height:13px;"></i>7-Day Analytics</span>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <p style="font-size:0.75rem;color:var(--text-secondary);">© 2025 Vigilens. AES-256 Encrypted · TLS 1.3 · WCAG 2.1 AA</p>
+    </div>
+
+    <!-- ── RIGHT PANEL (auth form) ────────────────────────── -->
+    <div class="flex-1 flex items-center justify-center p-6 sm:p-10">
+      <div class="w-full max-w-md">
+
+        <!-- Mobile logo -->
+        <div class="lg:hidden flex items-center gap-3 mb-8">
+          <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-teal));border-radius:9px;display:flex;align-items:center;justify-content:center;">
+            <span style="font-family:'Syne',sans-serif;font-weight:800;color:#050A14;font-size:1.1rem;">V</span>
+          </div>
+          <span class="logo-text text-xl" style="color:var(--text-primary);">vigilens</span>
+        </div>
+
+        <!-- Tab toggle -->
+        <div class="flex gap-1 p-1 mb-6 rounded-xl" style="background:var(--bg-card);border:1px solid var(--border-dim);">
+          <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+          <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Create Account</button>
+        </div>
+
+        <!-- ══ LOGIN FORM ══ -->
+        <div id="panel-login" class="form-panel glass-card p-8">
+          <h2 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.5rem;margin-bottom:4px;">Welcome back</h2>
+          <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:24px;">Sign in to your health dashboard.</p>
+
+          <!-- OAuth -->
+          <div class="flex gap-3 mb-5">
+            <button class="btn-oauth" onclick="oauthLogin('google')" aria-label="Continue with Google">
+              <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+              Google
+            </button>
+            <button class="btn-oauth" onclick="oauthLogin('apple')" aria-label="Continue with Apple">
+              <svg width="18" height="18" viewBox="0 0 814 1000" fill="var(--text-primary)"><path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-57.8-155.5-127.4C46 790.7 0 663 0 541.8c0-207.5 135.4-317.1 268.1-317.1 99.8 0 154 65.9 198.2 65.9 42.8 0 109.3-69 217.6-69 36.2 0 130.1 3.2 197.5 79.3z"/><path d="M554.1 58.1c25.9-27.5 43.7-66.1 43.7-104.7 0-4.5-.3-9-.9-13.5C558.1-57 465.7 0 408.4 0c-25.4 0-50.5 3.9-73.4 10.5 0 4.5.3 9 .3 13.5 0 96.9 65.5 155.8 140.3 155.8 28.7 0 56.8-9.8 78.5-21.7z"/></svg>
+              Apple
+            </button>
+          </div>
+
+          <div class="divider mb-5">or continue with email</div>
+
+          <form id="login-form" novalidate>
+            <!-- Email -->
+            <div class="mb-4">
+              <label for="login-email" style="font-size:0.82rem;color:var(--text-secondary);display:block;margin-bottom:6px;">Email Address</label>
+              <div class="input-wrap">
+                <i data-lucide="mail" class="input-icon" style="width:16px;height:16px;"></i>
+                <input type="email" id="login-email" class="vg-input" placeholder="you@example.com" autocomplete="email" />
+              </div>
+              <p class="field-error" id="login-email-err">Please enter a valid email address.</p>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-5">
+              <div class="flex justify-between items-center mb-2">
+                <label for="login-password" style="font-size:0.82rem;color:var(--text-secondary);">Password</label>
+                <button type="button" onclick="forgotPassword()" style="font-size:0.78rem;color:var(--accent-cyan);background:none;border:none;cursor:pointer;">Forgot?</button>
+              </div>
+              <div class="input-wrap">
+                <i data-lucide="lock" class="input-icon" style="width:16px;height:16px;"></i>
+                <input type="password" id="login-password" class="vg-input" placeholder="••••••••" autocomplete="current-password" />
+                <span class="input-icon-right" onclick="togglePwd('login-password', this)" aria-label="Toggle password visibility">
+                  <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                </span>
+              </div>
+              <p class="field-error" id="login-pass-err">Password is required.</p>
+            </div>
+
+            <button type="submit" class="btn-primary flex items-center justify-center gap-2">
+              <div class="spinner" id="login-spinner"></div>
+              <span id="login-btn-text">Sign In</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- ══ SIGNUP FORM ══ -->
+        <div id="panel-signup" class="form-panel glass-card p-8 hidden-panel">
+          <h2 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.5rem;margin-bottom:4px;">Create account</h2>
+          <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:24px;">Start your health intelligence journey.</p>
+
+          <form id="signup-form" novalidate>
+            <!-- Full Name -->
+            <div class="mb-4">
+              <label for="signup-name" style="font-size:0.82rem;color:var(--text-secondary);display:block;margin-bottom:6px;">Full Name</label>
+              <div class="input-wrap">
+                <i data-lucide="user" class="input-icon" style="width:16px;height:16px;"></i>
+                <input type="text" id="signup-name" class="vg-input" placeholder="Dr. Jane Doe" autocomplete="name" />
+              </div>
+              <p class="field-error" id="signup-name-err">Please enter your full name.</p>
+            </div>
+
+            <!-- Email -->
+            <div class="mb-4">
+              <label for="signup-email" style="font-size:0.82rem;color:var(--text-secondary);display:block;margin-bottom:6px;">Email Address</label>
+              <div class="input-wrap">
+                <i data-lucide="mail" class="input-icon" style="width:16px;height:16px;"></i>
+                <input type="email" id="signup-email" class="vg-input" placeholder="you@example.com" autocomplete="email" />
+              </div>
+              <p class="field-error" id="signup-email-err">Please enter a valid email address.</p>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-2">
+              <label for="signup-password" style="font-size:0.82rem;color:var(--text-secondary);display:block;margin-bottom:6px;">Password</label>
+              <div class="input-wrap">
+                <i data-lucide="lock" class="input-icon" style="width:16px;height:16px;"></i>
+                <input type="password" id="signup-password" class="vg-input" placeholder="Min 8 chars, 1 number, 1 symbol" autocomplete="new-password" oninput="updateStrength(this.value)" />
+                <span class="input-icon-right" onclick="togglePwd('signup-password', this)" aria-label="Toggle password visibility">
+                  <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                </span>
+              </div>
+              <p class="field-error" id="signup-pass-err">Password must meet all requirements.</p>
+            </div>
+
+            <!-- Strength bar -->
+            <div class="mb-4">
+              <div style="height:3px;background:rgba(0,212,255,0.1);border-radius:2px;overflow:hidden;margin-bottom:6px;">
+                <div class="strength-bar" id="strength-bar" style="width:0%;background:var(--accent-coral);"></div>
+              </div>
+              <div class="flex justify-between" style="font-size:0.72rem;color:var(--text-secondary);">
+                <span id="strength-label">Enter password</span>
+                <span id="strength-reqs" style="font-family:'Space Mono',monospace;font-size:0.68rem;"></span>
+              </div>
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="mb-5">
+              <label for="signup-confirm" style="font-size:0.82rem;color:var(--text-secondary);display:block;margin-bottom:6px;">Confirm Password</label>
+              <div class="input-wrap">
+                <i data-lucide="shield-check" class="input-icon" style="width:16px;height:16px;"></i>
+                <input type="password" id="signup-confirm" class="vg-input" placeholder="Re-enter password" autocomplete="new-password" />
+              </div>
+              <p class="field-error" id="signup-confirm-err">Passwords do not match.</p>
+            </div>
+
+            <button type="submit" class="btn-primary flex items-center justify-center gap-2">
+              <div class="spinner" id="signup-spinner"></div>
+              <span id="signup-btn-text">Create Account</span>
+            </button>
+
+            <p style="font-size:0.75rem;color:var(--text-secondary);text-align:center;margin-top:12px;">
+              By continuing, you agree to our <a href="#" style="color:var(--accent-cyan);">Terms</a> and <a href="#" style="color:var(--accent-cyan);">Privacy Policy</a>.
+            </p>
+          </form>
+        </div>
+
+        <!-- Security badge -->
+        <div class="flex items-center justify-center gap-4 mt-6">
+          <span class="feature-chip text-xs"><i data-lucide="lock" style="width:11px;height:11px;"></i>AES-256</span>
+          <span class="feature-chip text-xs"><i data-lucide="zap" style="width:11px;height:11px;"></i>TLS 1.3</span>
+          <span class="feature-chip text-xs"><i data-lucide="shield" style="width:11px;height:11px;"></i>GDPR</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── Init Lucide ──────────────────────────────────────────
+    lucide.createIcons();
+
+    // ── Tab Switching ────────────────────────────────────────
+    function switchTab(tab) {
+      const loginPanel = document.getElementById('panel-login');
+      const signupPanel = document.getElementById('panel-signup');
+      const loginTab = document.getElementById('tab-login');
+      const signupTab = document.getElementById('tab-signup');
+
+      if (tab === 'login') {
+        loginPanel.classList.remove('hidden-panel');
+        signupPanel.classList.add('hidden-panel');
+        loginTab.classList.add('active');
+        signupTab.classList.remove('active');
+      } else {
+        signupPanel.classList.remove('hidden-panel');
+        loginPanel.classList.add('hidden-panel');
+        signupTab.classList.add('active');
+        loginTab.classList.remove('active');
+      }
+    }
+
+    // ── Password visibility toggle ───────────────────────────
+    function togglePwd(id, btn) {
+      const input = document.getElementById(id);
+      const isText = input.type === 'text';
+      input.type = isText ? 'password' : 'text';
+      btn.innerHTML = isText
+        ? '<i data-lucide="eye" style="width:16px;height:16px;"></i>'
+        : '<i data-lucide="eye-off" style="width:16px;height:16px;"></i>';
+      lucide.createIcons();
+    }
+
+    // ── Password strength ────────────────────────────────────
+    function updateStrength(val) {
+      const bar = document.getElementById('strength-bar');
+      const label = document.getElementById('strength-label');
+      const reqs = document.getElementById('strength-reqs');
+      let score = 0;
+      const checks = { len: val.length >= 8, num: /\d/.test(val), sym: /[^a-zA-Z0-9]/.test(val), upper: /[A-Z]/.test(val) };
+      score = Object.values(checks).filter(Boolean).length;
+      const configs = [
+        { w: '0%',  bg: 'var(--accent-coral)',  lbl: 'Enter password' },
+        { w: '25%', bg: 'var(--accent-coral)',  lbl: 'Very weak' },
+        { w: '50%', bg: 'var(--accent-amber)',  lbl: 'Fair' },
+        { w: '75%', bg: '#8BC34A',              lbl: 'Good' },
+        { w: '100%',bg: 'var(--accent-teal)',   lbl: 'Strong ✓' },
+      ];
+      const c = configs[score];
+      bar.style.width = c.w; bar.style.backgroundColor = c.bg; label.textContent = c.lbl;
+      const reqArr = [checks.len ? '✓8+' : '✗8+', checks.num ? '✓0-9' : '✗0-9', checks.sym ? '✓!@#' : '✗!@#', checks.upper ? '✓A-Z' : '✗A-Z'];
+      reqs.textContent = val ? reqArr.join(' ') : '';
+    }
+
+    // ── Toast System ─────────────────────────────────────────
+    let toastCount = 0;
+    const TOAST_ICONS = {
+      error: `<i data-lucide="x-circle" class="toast-icon" style="color:var(--accent-coral);"></i>`,
+      success: `<i data-lucide="check-circle-2" class="toast-icon" style="color:var(--accent-teal);"></i>`,
+      warn: `<i data-lucide="alert-triangle" class="toast-icon" style="color:var(--accent-amber);"></i>`,
+    };
+
+    function showToast(msg, type = 'error', duration = 4000) {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + (++toastCount);
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.id = id;
+      toast.innerHTML = `${TOAST_ICONS[type] || TOAST_ICONS.error}<span class="toast-msg">${msg}</span><button onclick="dismissToast('${id}')" style="background:none;border:none;cursor:pointer;color:var(--text-secondary);margin-left:auto;"><i data-lucide="x" style="width:14px;height:14px;"></i></button>`;
+      container.appendChild(toast);
+      lucide.createIcons();
+      if (duration) setTimeout(() => dismissToast(id), duration);
+    }
+
+    function dismissToast(id) {
+      const t = document.getElementById(id);
+      if (!t) return;
+      t.classList.add('out');
+      setTimeout(() => t.remove(), 300);
+    }
+
+    // ── Field validation helpers ─────────────────────────────
+    function setError(inputId, errId, show) {
+      const input = document.getElementById(inputId);
+      const err = document.getElementById(errId);
+      if (show) { input.classList.add('error'); err.classList.add('visible'); }
+      else { input.classList.remove('error'); err.classList.remove('visible'); }
+    }
+
+    function isValidEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+    function isStrongPassword(pwd) { return pwd.length >= 8 && /\d/.test(pwd) && /[^a-zA-Z0-9]/.test(pwd); }
+
+    // ── Rate limiter (client-side sim) ───────────────────────
+    const rateLimiter = { attempts: 0, lockedUntil: 0 };
+    function checkRateLimit() {
+      const now = Date.now();
+      if (rateLimiter.lockedUntil > now) {
+        const secs = Math.ceil((rateLimiter.lockedUntil - now) / 1000);
+        showToast(`Too many attempts. Try again in ${secs}s.`, 'warn');
+        return false;
+      }
+      rateLimiter.attempts++;
+      if (rateLimiter.attempts >= 5) { rateLimiter.lockedUntil = now + 30000; rateLimiter.attempts = 0; showToast('Rate limit applied. 429: Too Many Requests.', 'warn'); return false; }
+      return true;
+    }
+
+    // ── API call wrapper ─────────────────────────────────────
+    const API_BASE = 'http://localhost:8000';
+    async function apiCall(endpoint, body) {
+      const res = await fetch(`${API_BASE}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: 'Unknown error' }));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    // ── Login form ───────────────────────────────────────────
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      let valid = true;
+
+      setError('login-email', 'login-email-err', !isValidEmail(email));
+      if (!isValidEmail(email)) valid = false;
+      setError('login-password', 'login-pass-err', !password);
+      if (!password) valid = false;
+      if (!valid) return;
+      if (!checkRateLimit()) return;
+
+      const spinner = document.getElementById('login-spinner');
+      const btnText = document.getElementById('login-btn-text');
+      spinner.style.display = 'block'; btnText.textContent = 'Signing in…';
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true;
+
+      try {
+        // Demo mode: simulate API
+        await new Promise(r => setTimeout(r, 1400));
+        // In production: const data = await apiCall('/api/auth/login', { email, password });
+        showToast('Login successful! Redirecting…', 'success', 2000);
+        setTimeout(() => { window.location.href = 'dashboard.html'; }, 1000);
+      } catch (err) {
+        showToast(err.message || 'Invalid credentials. Please try again.', 'error');
+        btn.disabled = false;
+      } finally {
+        spinner.style.display = 'none'; btnText.textContent = 'Sign In';
+        btn.disabled = false;
+      }
+    });
+
+    // ── Signup form ──────────────────────────────────────────
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('signup-name').value.trim();
+      const email = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-password').value;
+      const confirm = document.getElementById('signup-confirm').value;
+      let valid = true;
+
+      setError('signup-name', 'signup-name-err', !name);
+      if (!name) valid = false;
+      setError('signup-email', 'signup-email-err', !isValidEmail(email));
+      if (!isValidEmail(email)) valid = false;
+      setError('signup-password', 'signup-pass-err', !isStrongPassword(password));
+      if (!isStrongPassword(password)) valid = false;
+      setError('signup-confirm', 'signup-confirm-err', password !== confirm);
+      if (password !== confirm) valid = false;
+      if (!valid) { showToast('Please fix the highlighted fields.', 'warn'); return; }
+
+      const spinner = document.getElementById('signup-spinner');
+      const btnText = document.getElementById('signup-btn-text');
+      spinner.style.display = 'block'; btnText.textContent = 'Creating account…';
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true;
+
+      try {
+        await new Promise(r => setTimeout(r, 1800));
+        showToast('Account created! Welcome to Vigilens.', 'success', 2500);
+        setTimeout(() => { window.location.href = 'dashboard.html'; }, 1500);
+      } catch (err) {
+        showToast(err.message || 'Signup failed. Please try again.', 'error');
+      } finally {
+        spinner.style.display = 'none'; btnText.textContent = 'Create Account';
+        btn.disabled = false;
+      }
+    });
+
+    // ── OAuth simulation ─────────────────────────────────────
+    function oauthLogin(provider) {
+      showToast(`${provider.charAt(0).toUpperCase() + provider.slice(1)} OAuth flow initiated…`, 'success', 2000);
+      setTimeout(() => { window.location.href = 'dashboard.html'; }, 1500);
+    }
+
+    function forgotPassword() {
+      const email = document.getElementById('login-email').value.trim();
+      if (!isValidEmail(email)) { showToast('Enter your email first.', 'warn'); return; }
+      showToast(`Password reset link sent to ${email}`, 'success');
+    }
+  </script>
+</body>
+</html>
